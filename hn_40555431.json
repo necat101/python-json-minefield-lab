@@ -1,0 +1,587 @@
+{
+  "story": {
+    "by": "fanf2",
+    "descendants": 55,
+    "id": 40555431,
+    "kids": [
+      40556350,
+      40556318,
+      40556455,
+      40556673,
+      40557034,
+      40556330,
+      40556880,
+      40556669,
+      40556770,
+      40557213,
+      40556602,
+      40556890,
+      40556998,
+      40556469,
+      40555636,
+      40557550,
+      40556460
+    ],
+    "score": 90,
+    "time": 1717346523,
+    "title": "Parsing JSON Is a Minefield (2018)",
+    "type": "story",
+    "url": "https://seriot.ch/projects/parsing_json.html"
+  },
+  "comments": [
+    {
+      "by": "rendaw",
+      "id": 40556350,
+      "kids": [
+        40556406,
+        40556513,
+        40556982,
+        40556472,
+        40557249,
+        40557403,
+        40557430
+      ],
+      "parent": 40555431,
+      "text": "The primitive types JSON specifies are redundant and generally only lead to issues.  Almost all JSON consumers are either deserializing to a spec that already contains type information, frequently richer, with even more variety of types (url, telephone number, UUID, not just &quot;string&quot;), and even without a spec code will be written to need a specific type (i.e. you&#x27;re not going to write code to accept an integer when you want a person&#x27;s name).<p>It would be much simpler if all primitives were strings, and it&#x27;d probably save a few people from accidentally doing the wrong thing while dealing with prices.",
+      "time": 1717353755,
+      "type": "comment"
+    },
+    {
+      "by": "aftbit",
+      "id": 40556406,
+      "kids": [
+        40556508
+      ],
+      "parent": 40556350,
+      "text": "Perhaps. I&#x27;ve often wished that JSON supported some sort of custom types or type annotations, or failing that, at least datetimes. Some other nice extensions would be support for comments and optional trailing commas.<p>There is something very nice and expressive about the existing JSON types. Just 6 types (null, boolean, string, number, array, and dictionary) are enough to cover a ton of use cases, and as you suggest, one can always fall back to &quot;stringly typed&quot; alternatives by implementing one&#x27;s own serialization and deserialization for extra types.",
+      "time": 1717354184,
+      "type": "comment"
+    },
+    {
+      "by": "ooterness",
+      "id": 40556508,
+      "kids": [
+        40557171,
+        40556549
+      ],
+      "parent": 40556406,
+      "text": "You may be interested in CBOR (IETF RFC 8949).<p>CBOR features are almost one-to-one with JSON, except that the encoding is more size-efficient, it supports a few additional types (e.g., integers and floats are separate), and it allows semantic tags.<p><a href=\"https:&#x2F;&#x2F;en.wikipedia.org&#x2F;wiki&#x2F;CBOR\" rel=\"nofollow\">https:&#x2F;&#x2F;en.wikipedia.org&#x2F;wiki&#x2F;CBOR</a>",
+      "time": 1717355409,
+      "type": "comment"
+    },
+    {
+      "by": "zzo38computer",
+      "id": 40557171,
+      "parent": 40556508,
+      "text": "There are some benefits of CBOR (having a separate integer type is good, and a byte string type is good, and they have typed numeric arrays which is good also, etc), but also some problems. For example, I might have preferred that Unicode is a tag rather than a type (other tags can be used for other character sets), and base64-encoded strings also seems unnecessary (since it is a binary format anyways, you should just use the binary data directly instead), and I think it would be better for a MIME message to be treated as a byte string instead of Unicode (fortuantely the specification allows that, but it seems to just be &quot;added on&quot; afterward due to a lack of consideration), and possibly maybe it might be better to disallow the types of keys to be arrays and maps.<p>However, some of the things I mentioned above, do have benefits for interoperability with JSON, although they aren&#x27;t good for a general-purpose use; I think that it would generally be better to make a good format rather than trying to work only with the bad ideas of other specifications. (Fortunately, I think what I described above could be implemented using a subset of CBOR.)<p>However, using these formats (whether CBOR or JSON) is often more complicated than should be needed for a specific use anyways.",
+      "time": 1717362098,
+      "type": "comment"
+    },
+    {
+      "by": "murmansk",
+      "id": 40556549,
+      "parent": 40556508,
+      "text": "While it might be great in theory, CBOR has own separate set of dragons waiting for you.<p>Expectation: tags in CBOR allow you to pass semantics.\nReality: multitude of tags, and absence of strict rules for the tags make it pain in the ass.",
+      "time": 1717355862,
+      "type": "comment"
+    },
+    {
+      "by": "kibwen",
+      "id": 40556513,
+      "kids": [
+        40556548
+      ],
+      "parent": 40556350,
+      "text": "Let&#x27;s make a distinction here between serialization formats and configuration formats. Because JSON is often used for both, these two use cases often get conflated.<p>For <i>configuration</i> formats, I 100% agree with you. I do not want <i>any</i> data type except a string and a hashmap (maybe an array if you&#x27;re being luxurious). Not an int, not a float, not a boolean, not a datetime (looking at you, TOML). For configuration formats I am always <i>immediately</i> feeding those files into a language with a richer type system that will actually parse them; my program and its embedded types <i>are</i> the schema. (Users of dynamically-typed languages may reasonably disagree.)<p>However, for the serialization use case, I&#x27;m not so sure. There&#x27;s an argument that having a schema against which to do lightweight validation at several points in the pipeline isn&#x27;t the worst idea, and built-in primitives get you halfway to a half-decent schema. I&#x27;m ambivalent at worst.",
+      "time": 1717355466,
+      "type": "comment"
+    },
+    {
+      "by": "troupo",
+      "id": 40556548,
+      "kids": [
+        40557001,
+        40556941,
+        40557273,
+        40557307
+      ],
+      "parent": 40556513,
+      "text": "&gt; my program and its embedded types are the schema.<p>They are not. Configuration is a very tiny subset of a more general problem that you also mention: serialization.<p>Your config file will be de-serialized by your program and parsed into some specific types. Including numbers (tons of edge cases), dates (tons of edge cases), strings (tons of edge cases) etc.<p>It becomes worse when your program is used by more people than just you: which field is a date? In which format? Do you handle floats? What precision? What&#x27;s the decimal separator? Do you do string normalization? What are valid and invalid characters, if any?<p>You can&#x27;t pretend that your config is &quot;just strings&quot;. They are not",
+      "time": 1717355845,
+      "type": "comment"
+    },
+    {
+      "by": "mike_hock",
+      "id": 40557001,
+      "kids": [
+        40560495
+      ],
+      "parent": 40556548,
+      "text": "I kind of took away the opposite from the parent post. Of course, your config isn&#x27;t just strings, but it also isn&#x27;t just a limited set of primitive types that the inventor of some one-size-fits-all configuration language envisioned.<p>You can&#x27;t build a generic schema validator that will accept <i>exactly</i> the valid configs for some program and nothing else anyway, so forget the half-assed type checking attempts and just provide the hierarchical structure. It&#x27;s up to the application to define the valid grammar and semantics of each config option and parse it into an application-specific type.",
+      "time": 1717360056,
+      "type": "comment"
+    },
+    {
+      "by": "troupo",
+      "id": 40560495,
+      "parent": 40557001,
+      "text": "That&#x27;s why every time I run into a program-specific config I curse the developer because there&#x27;s no way of knowing what exactly a particular program (or a framework) needs :)",
+      "time": 1717403492,
+      "type": "comment"
+    },
+    {
+      "by": "wruza",
+      "id": 40556941,
+      "kids": [
+        40560244
+      ],
+      "parent": 40556548,
+      "text": "But most configs are just strings and it\u2019s okay. How does it get so bad just itt?<p>Human input is full of tradeoffs, that\u2019s why it\u2019s bash and not typescript in your shell path column. And you\u2019ll meet a great resistance from users if you make your config fully typed and require to refer to schema dtd ns or whatever bs xml had.",
+      "time": 1717359532,
+      "type": "comment"
+    },
+    {
+      "by": "troupo",
+      "id": 40560244,
+      "parent": 40556941,
+      "text": "&gt; that\u2019s why it\u2019s bash and not typescript in your shell path column<p>Bash is there purely for historical reasons. And it sucks.<p>&gt; And you\u2019ll meet a great resistance from users if you make your config fully typed and require to refer to schema dtd ns or whatever bs xml had.<p>That schema can and will help editors to validate and autocomplete things on the fly, and can also serve as a reference for what actual data the config accepts.",
+      "time": 1717400553,
+      "type": "comment"
+    },
+    {
+      "by": "hgyjnbdet",
+      "id": 40557273,
+      "parent": 40556548,
+      "text": "I would say all configs should be treated as castable strings. That&#x27;s why for config files I much prefer the INI format.",
+      "time": 1717363161,
+      "type": "comment"
+    },
+    {
+      "by": "nevermore24",
+      "id": 40557307,
+      "parent": 40556548,
+      "text": "The strings are strings. I don&#x27;t care how people handle their dates, that&#x27;s between them and their god.",
+      "time": 1717363648,
+      "type": "comment"
+    },
+    {
+      "by": "crazygringo",
+      "id": 40556982,
+      "kids": [
+        40557486
+      ],
+      "parent": 40556350,
+      "text": "&gt; <i>Almost all JSON consumers are either deserializing to a spec that already contains type information</i><p>But different languages interpret different strings in different ways by default.<p>This leads to major bugs.<p>One of the great strengths of JSON is that parsing a number is well-defined.<p>The way you&#x27;re suggesting would lead to people emitting JSON with leading zeros sometimes, and then some languages end up interpreting certain numbers as octal.<p>No thank you.",
+      "time": 1717359903,
+      "type": "comment"
+    },
+    {
+      "by": "anonymoushn",
+      "id": 40557486,
+      "kids": [
+        40557586
+      ],
+      "parent": 40556982,
+      "text": "JSON numbers are just certain strings, but some tools that deal with json such as jq feel a need to mangle the numbers anyway",
+      "time": 1717365572,
+      "type": "comment"
+    },
+    {
+      "by": "crazygringo",
+      "id": 40557586,
+      "kids": [
+        40559480
+      ],
+      "parent": 40557486,
+      "text": "I don&#x27;t know what you mean.<p>JSON numbers are far more restrictive than strings and carry precisely defined meaning in a way that arbitrary strings don&#x27;t. They&#x27;re only &quot;just certain strings&quot; in the same way anything can be serialized to a string, which doesn&#x27;t really mean anything.<p>What does jq do to them?",
+      "time": 1717366851,
+      "type": "comment"
+    },
+    {
+      "by": "anonymoushn",
+      "id": 40559480,
+      "kids": [
+        40567055
+      ],
+      "parent": 40557586,
+      "text": "It replaces them with different numbers, even if you don&#x27;t try to do math on them :)<p><pre><code>  echo 1.4e99999999999999 | jq\n  1.7976931348623157e+308\n</code></pre>\nWhile I agree that the meaning of json numbers exists, I&#x27;m not sure which JSON standard you&#x27;re referring to that contains this meaning. json.org certainly does not contain it, and links to ECMA-404, which just says &quot;JSON is agnostic about the semantics of numbers.&quot;",
+      "time": 1717390803,
+      "type": "comment"
+    },
+    {
+      "by": "wwader",
+      "id": 40567055,
+      "parent": 40559480,
+      "text": "jq tries to preserve number precision if you don&#x27;t do operation with them, but as you noted this is within some sanity. If you do operations the involved numbers will first be converted to binary64 (aka double), same as node and most other languages. This is what is recommended by RFC 7159 for interoperability.",
+      "time": 1717445885,
+      "type": "comment"
+    },
+    {
+      "by": "VMG",
+      "id": 40556472,
+      "kids": [
+        40556972
+      ],
+      "parent": 40556350,
+      "text": "Disagree. The typical ad hoc funcs for parsing string to bool make me despair (uppercase, lowercase, true, yes, y, 1, .. )",
+      "time": 1717355003,
+      "type": "comment"
+    },
+    {
+      "by": "sgarland",
+      "id": 40556972,
+      "parent": 40556472,
+      "text": "Python\u2019s distutils had a strtobool() function that was very handy for this, but the module has been removed. It\u2019s trivial to re-implement, but still slightly annoying to have to do.",
+      "time": 1717359832,
+      "type": "comment"
+    },
+    {
+      "by": "IshKebab",
+      "id": 40557249,
+      "parent": 40556350,
+      "text": "It&#x27;s extremely common in dynamically typed languages to deserialise JSON without a spec. What you&#x27;re asking for is basically XML and it&#x27;s definitely nicer to get at least basic types (string, bool, int, etc.) &quot;for free&quot;.",
+      "time": 1717362902,
+      "type": "comment"
+    },
+    {
+      "by": "kemitchell",
+      "id": 40557403,
+      "parent": 40556350,
+      "text": "I&#x27;ve long used a toylike &quot;Lists and Maps of Strings&quot; format for personal recordkeeping and automation. <a href=\"https:&#x2F;&#x2F;www.npmjs.com&#x2F;package&#x2F;lamos\" rel=\"nofollow\">https:&#x2F;&#x2F;www.npmjs.com&#x2F;package&#x2F;lamos</a><p>I&#x27;ve never gone back to formalize the grammar or otherwise mature it. But it&#x27;s served me well as-is, and it&#x27;s been easy to convert &quot;up&quot; to JSON or YAML or XML or what-have-you, once the case for an interface beyond plain text proves worthwhile.",
+      "time": 1717364706,
+      "type": "comment"
+    },
+    {
+      "by": "fuzztester",
+      "id": 40557430,
+      "parent": 40556350,
+      "text": "&gt;It would be much simpler if all primitives were strings,<p>TCLON?",
+      "time": 1717364990,
+      "type": "comment"
+    },
+    {
+      "by": "jsnell",
+      "id": 40556318,
+      "kids": [
+        40556787
+      ],
+      "parent": 40555431,
+      "text": "(2016). Previous significant discussions:<p><a href=\"https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=12796556\">https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=12796556</a><p><a href=\"https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=20724672\">https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=20724672</a><p><a href=\"https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=28826600\">https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=28826600</a>",
+      "time": 1717353509,
+      "type": "comment"
+    },
+    {
+      "by": "dang",
+      "id": 40556787,
+      "parent": 40556318,
+      "text": "Thanks! Macroexpanded:<p><i>Parsing JSON Is a Minefield (2016)</i> - <a href=\"https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=28826600\">https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=28826600</a> - Oct 2021 (173 comments)<p><i>Parsing JSON Is a Minefield (2018)</i> - <a href=\"https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=20724672\">https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=20724672</a> - Aug 2019 (178 comments)<p><i>Parsing JSON is a Minefield</i> - <a href=\"https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=16897061\">https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=16897061</a> - April 2018 (246 comments)<p><i>Parsing JSON is a Minefield</i> - <a href=\"https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=12796556\">https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=12796556</a> - Oct 2016 (292 comments)",
+      "time": 1717358008,
+      "type": "comment"
+    },
+    {
+      "by": "aftbit",
+      "id": 40556455,
+      "parent": 40555431,
+      "text": "I&#x27;m a little sad to see that no implementations of JavaScript were on the tested parser list. I&#x27;d be interested to see where browsers and nodejs `JSON.parse` as well as `eval` parsers fall. As the author mentioned, some of the JSON features are not valid JavaScript but I wonder which of these test cases fail `eval`.<p>Note, just so nobody reminds me, don&#x27;t parse JSON with eval for security reasons. I&#x27;m just curious how it would work from a parser completeness point of view.",
+      "time": 1717354783,
+      "type": "comment"
+    },
+    {
+      "by": "theamk",
+      "id": 40556673,
+      "parent": 40555431,
+      "text": "This is interesting, but seems pretty irrelevant for the real world (kinda like &quot;i = ++i + ++i;&quot; C puzzle). The answer to those dangers is &quot;don&#x27;t do it then&quot;. Use your stdlib to emit json, don&#x27;t use string functions to modify json, assume any number is no better tha float64, and base64 your binary data - and you will never have to worry about this &quot;minefield&quot;<p>(the only possible problem is if you are designing a security system, but even then, since all the ambiguity is whether to reject the string, it will cause DOS at worst)",
+      "time": 1717356860,
+      "type": "comment"
+    },
+    {
+      "by": "zzo38computer",
+      "id": 40557034,
+      "kids": [
+        40557099,
+        40557155,
+        40558010,
+        40557554,
+        40561652
+      ],
+      "parent": 40555431,
+      "text": "There is problem with JSON, such as:<p>- The numbers is floating points, but cannot be Infinity and NaN. It is not a integer type, so long integers might not work properly. (There are other problems with numbers too, as mentioned in that article.)<p>- The strings is Unicode. Non-Unicode (including binary data) doesn&#x27;t do properly, and even Unicode can have problems (some of which are mentioned in that article, but there are others too).<p>- Keys are only strings, not numbers.<p>- Syntax convenience isn&#x27;t so well, e.g. doesn&#x27;t have comments, optional trailing commas, etc.<p>- The format is difficult for reasons explained in that article, too.<p>One possible alternative would be a format based on a subset of PostScript (instead of JavaScript), e.g. (a part of a example from Wikipedia):<p><pre><code>  &lt;&lt;\n    &#x2F;first_name (John)\n    &#x2F;last_name (Smith)\n    &#x2F;is_alive true\n    &#x2F;age 27\n    &#x2F;phone_numbers [\n      &lt;&lt;\n        &#x2F;type (home)\n        &#x2F;number (212 555-1234)\n      &gt;&gt;\n      &lt;&lt;\n        &#x2F;type (office)\n        &#x2F;number (646 555-4567)\n      &gt;&gt;\n    ]\n    &#x2F;spouse null\n  &gt;&gt;\n</code></pre>\nPostScript also has binary format, comments (with a percentage sign), hex string literals, etc. (And, commas are not used, so the problem with trailing commas also does not apply.)<p>(Nevertheless, I did write a JSON parser (and also a JSON writer) in PostScript.)<p>It is also possible to use binary formats, CSV, etc, depending on what exactly is needed by the program; for many reasons, one format cannot solve everything.",
+      "time": 1717360455,
+      "type": "comment"
+    },
+    {
+      "by": "BugsJustFindMe",
+      "id": 40557099,
+      "parent": 40557034,
+      "text": "&gt; <i>The numbers is floating points...long integers might not work properly</i><p>I personally hate the usual interpretation as float and see it as a common but extremely-implementation-induced failure. It&#x27;s far better interpreted as an arbitrary precision numeric type, not float or int. The spec even says as much and only says that implementations mostly suck so watch out. IMO precision myopia is why we end up with e.g. Python&#x27;s refusal-by-default to (de)serialize from&#x2F;to Decimal.",
+      "time": 1717361125,
+      "type": "comment"
+    },
+    {
+      "by": "nurettin",
+      "id": 40557155,
+      "parent": 40557034,
+      "text": "Why not make non-strict parsers that will handle unicodes, longs, binary, ignore comments and allow trailing commas? If you set bend_over_backwards=true, it will do strict parsing for the poor souls who need that.<p>edit: I didn&#x27;t mention integer keys, because object members canonically start with a letter.",
+      "time": 1717361897,
+      "type": "comment"
+    },
+    {
+      "by": "dragonwriter",
+      "id": 40558010,
+      "parent": 40557034,
+      "text": "&gt; The numbers is floating points,<p>This is not true, JSON numbers are simply signed decimal numbers. They might be parsed into floating point (as is the case with JavaScript), <i>or any other numeric type</i>, which makes them unreliable without additional constraints beyond what JSON specifies.",
+      "time": 1717371574,
+      "type": "comment"
+    },
+    {
+      "by": "agys",
+      "id": 40557554,
+      "parent": 40557034,
+      "text": "<i>&gt; Syntax convenience isn&#x27;t so well, e.g. doesn&#x27;t have comments, optional trailing commas, etc.</i><p>I never understood these two choices in the spec as they are totally against the \u201chuman-readable\u201d goal\u2026",
+      "time": 1717366443,
+      "type": "comment"
+    },
+    {
+      "by": "chrisjj",
+      "id": 40561652,
+      "parent": 40557034,
+      "text": "&gt; There is problem with JSON, such as:<p>&gt;- The numbers is floating points, but cannot be Infinity and NaN.<p>The numbers are in fact real. Infinity and NaN are not reals.",
+      "time": 1717414527,
+      "type": "comment"
+    },
+    {
+      "by": "sureglymop",
+      "id": 40556330,
+      "parent": 40555431,
+      "text": "Wrote a json parser recently and did not think this hard about it (because the spec is so simple). Time to revisit",
+      "time": 1717353635,
+      "type": "comment"
+    },
+    {
+      "by": "RedShift1",
+      "id": 40556880,
+      "parent": 40555431,
+      "text": "Parsing any format is a minefield though...",
+      "time": 1717358915,
+      "type": "comment"
+    },
+    {
+      "by": "jwells89",
+      "id": 40556669,
+      "parent": 40555431,
+      "text": "JSON has its issues, but modern languages including facilities to work with it (fewer dependencies to wrangle is always great) and the way typesafe (de)serializers can be synthesized automatically with a little thoughtfulness in design instead of needing to be manually written (see Swift\u2019s Codable and Kotlin&#x2F;Java\u2019s Moshi, for example) can in my opinion make it compelling enough to overlook its warts. It doesn\u2019t fit everywhere of course but it\u2019s more than good enough for a vast range of applications.",
+      "time": 1717356823,
+      "type": "comment"
+    },
+    {
+      "by": "mariusor",
+      "id": 40556770,
+      "kids": [
+        40556923
+      ],
+      "parent": 40555431,
+      "text": "Funny how Baader-Meinhof works, I just finished writing a JSON toy parser earlier today. I guess I&#x27;ll add the mentioned corner cases to the testsuite, and watch them fail. :D",
+      "time": 1717357877,
+      "type": "comment"
+    },
+    {
+      "by": "hughw",
+      "id": 40556923,
+      "parent": 40556770,
+      "text": "And so I just now learned that the Baader-Meinhof Gang of the 1970s gave its name to the phenomenon of frequency illusion, where once you hear about a thing you notice many more references to it.",
+      "time": 1717359406,
+      "type": "comment"
+    },
+    {
+      "by": "stevejb",
+      "id": 40557213,
+      "kids": [
+        40557362
+      ],
+      "parent": 40555431,
+      "text": "I definitely agree with a lot of the comments here especially the ones in the vein of \u201cdon\u2019t do dangerous things with json. \u201c if you have control of the sender and the receiver, it makes sense to have fields that add a bit of extra type information e.g. this is an integer or this is a float with this much precision",
+      "time": 1717362536,
+      "type": "comment"
+    },
+    {
+      "by": "_lvbh",
+      "id": 40557362,
+      "parent": 40557213,
+      "text": "At that point just use protobuf",
+      "time": 1717364350,
+      "type": "comment"
+    },
+    {
+      "by": "ryjo",
+      "id": 40556602,
+      "parent": 40555431,
+      "text": "Writing a JSON parser is a good way to teach yourself better programming practices. I attribute my understanding of pointer arithmetic and i&#x2F;o streams to my own efforts in parsing&#x2F;generating JSON.",
+      "time": 1717356250,
+      "type": "comment"
+    },
+    {
+      "by": "thecleaner",
+      "id": 40556890,
+      "parent": 40555431,
+      "text": "Btw if we use parser generators like antlr for this purpose, is it still a minefield ? Can someone point some vulnerabilities I can study ?",
+      "time": 1717359024,
+      "type": "comment"
+    },
+    {
+      "deleted": true,
+      "id": 40556998,
+      "parent": 40555431,
+      "time": 1717360037,
+      "type": "comment"
+    },
+    {
+      "by": "Thaxll",
+      "id": 40556469,
+      "kids": [
+        40557278,
+        40559367,
+        40557326
+      ],
+      "parent": 40555431,
+      "text": "XML was indeed better.",
+      "time": 1717354980,
+      "type": "comment"
+    },
+    {
+      "by": "IshKebab",
+      "id": 40557278,
+      "kids": [
+        40557976
+      ],
+      "parent": 40556469,
+      "text": "It absolutely wasn&#x27;t, primarily because the XML data model is so mismatched with the object structures you find in programming languages.<p>It does at least support comments though. Biggest flaw in JSON by far.",
+      "time": 1717363207,
+      "type": "comment"
+    },
+    {
+      "by": "wtetzner",
+      "id": 40557976,
+      "kids": [
+        40560218
+      ],
+      "parent": 40557278,
+      "text": "&gt; primarily because the XML data model is so mismatched with the object structures you find in programming languages<p>I dunno, it matches up reasonably well with languages that have nestable custom types.<p>XML labels nodes, and JSON labels edges. They both have pluses and minuses.",
+      "time": 1717371113,
+      "type": "comment"
+    },
+    {
+      "by": "IshKebab",
+      "id": 40560218,
+      "kids": [
+        40562186
+      ],
+      "parent": 40557976,
+      "text": "XML nodes have attributes and contents. No programming language I know of works like that.",
+      "time": 1717400003,
+      "type": "comment"
+    },
+    {
+      "by": "wtetzner",
+      "id": 40562186,
+      "kids": [
+        40564044
+      ],
+      "parent": 40560218,
+      "text": "It doesn&#x27;t seem like an especially important distinction. I&#x27;ve never understood why people always make such a big deal about it.",
+      "time": 1717419176,
+      "type": "comment"
+    },
+    {
+      "by": "IshKebab",
+      "id": 40564044,
+      "parent": 40562186,
+      "text": "It&#x27;s a big pain when decoding XML. That&#x27;s not the only impedance mismatch. The fact that XML is just a soup of objects is not how programming language objects work either.<p><a href=\"https:&#x2F;&#x2F;docs.rs&#x2F;serde-xml-rs&#x2F;0.6.0&#x2F;serde_xml_rs&#x2F;#caveats\" rel=\"nofollow\">https:&#x2F;&#x2F;docs.rs&#x2F;serde-xml-rs&#x2F;0.6.0&#x2F;serde_xml_rs&#x2F;#caveats</a><p>Look at how much more complex this is than the equivalent JSON code, which requires none of these annotations:<p><a href=\"https:&#x2F;&#x2F;docs.rs&#x2F;strong-xml&#x2F;latest&#x2F;strong_xml&#x2F;\" rel=\"nofollow\">https:&#x2F;&#x2F;docs.rs&#x2F;strong-xml&#x2F;latest&#x2F;strong_xml&#x2F;</a>",
+      "time": 1717430737,
+      "type": "comment"
+    },
+    {
+      "by": "rixed",
+      "id": 40559367,
+      "parent": 40556469,
+      "text": "Yet still very inefficient.",
+      "time": 1717389217,
+      "type": "comment"
+    },
+    {
+      "by": "Tao3300",
+      "id": 40557326,
+      "kids": [
+        40559925
+      ],
+      "parent": 40556469,
+      "text": "Apples and oranges.",
+      "time": 1717363908,
+      "type": "comment"
+    },
+    {
+      "by": "rixed",
+      "id": 40559925,
+      "kids": [
+        40562650
+      ],
+      "parent": 40557326,
+      "text": "To me XML and JSON are actually technically quite similar, and both have been touted in their heyday for similar reasons over more apt format (auto-documented! simple to implement an ad-hoc serializer!).<p>Would you mind explaining why you thinks it is an apple and oranges comparison?",
+      "time": 1717396623,
+      "type": "comment"
+    },
+    {
+      "by": "Tao3300",
+      "id": 40562650,
+      "kids": [
+        40565334
+      ],
+      "parent": 40559925,
+      "text": "One is a markup language. The other is an object notation.",
+      "time": 1717422745,
+      "type": "comment"
+    },
+    {
+      "by": "Clamchop",
+      "id": 40565334,
+      "parent": 40562650,
+      "text": "I&#x27;d say that&#x27;s part of the calculus for comparison. Comparing apples and oranges isn&#x27;t nonsensical if what you need is a fruit. XML and JSON are alternatives for many use cases, so you can evaluate if markup and schemas are valuable enough to be worth the added hassle.",
+      "time": 1717437435,
+      "type": "comment"
+    },
+    {
+      "by": "chrisjj",
+      "id": 40555636,
+      "kids": [
+        40556657
+      ],
+      "parent": 40555431,
+      "text": "Nice.<p>Feedback:<p>&gt; I wrote yet another JSON parser (section 6)<p>Link defunct.",
+      "time": 1717348013,
+      "type": "comment"
+    },
+    {
+      "by": "douglee650",
+      "id": 40556657,
+      "parent": 40555636,
+      "text": "```<p>One day a student came to Moon and said: \u201cI understand how to make a better garbage collector. We must keep a reference count of the pointers to each cons.\u201d<p>Moon patiently told the student the following story:<p>\u201cOne day a student came to Moon and said: \u2018I understand how to make a better garbage collector...<p>```",
+      "time": 1717356719,
+      "type": "comment"
+    },
+    {
+      "by": "throwaway984393",
+      "dead": true,
+      "id": 40557550,
+      "parent": 40555431,
+      "text": "[dead]",
+      "time": 1717366392,
+      "type": "comment"
+    },
+    {
+      "deleted": true,
+      "id": 40556460,
+      "parent": 40555431,
+      "time": 1717354901,
+      "type": "comment"
+    }
+  ]
+}
